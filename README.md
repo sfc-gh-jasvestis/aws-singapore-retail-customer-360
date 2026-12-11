@@ -1,6 +1,14 @@
 # Singapore Retail Customer 360 - Loyalty Cohort Retention
 
+[![CI](https://github.com/sfc-gh-jasvestis/aws-singapore-retail-customer-360/actions/workflows/ci.yml/badge.svg)](https://github.com/sfc-gh-jasvestis/aws-singapore-retail-customer-360/actions/workflows/ci.yml)
+
 Customer 360 retention monitoring for **48 fictional loyalty cohorts of Kopi Lane Retail, a fictional Singapore omnichannel retailer** with malls and an online store, across five real Singapore planning areas (Orchard, Tampines, Jurong East, Woodlands, Punggol). Each cohort is an aggregate group of loyalty members in one planning area and one shopper segment; no individual customer records exist. All amounts are in SGD. Snowflake, optionally with AWS, takes the retention team from a live service issue to a 7-day churn risk score per cohort, an alert email and an AI action memo.
+
+## How This Was Built & Scaled
+
+- **One template, 96 builds.** This is the flagship of 96 country-specific builds, 16 each in Singapore, Indonesia, Malaysia, the Philippines, Thailand and Vietnam, all generated from one reusable template (`aws-sea-demo-template`). Every build shares the same layout, runners, tests and demo flow; only the industry, data generator, KPIs and localisation change.
+- **AI-assisted, contract-enforced.** AI-assisted coding workflows scaffolded and localised each build. Consistency comes from `demo_contract.json` (the single definition of grains, KPIs and chart bindings), the safety guards in `snowflake/run_core.py` (new isolated databases only, X-Small warehouses, KPI reconciliation against RAW) and 14 offline tests. CI runs the tests and a contract check on every push, and [AGENTS.md](AGENTS.md) sets the rules for coding agents.
+- **Clone to live demo.** SI and GSI partner engineers pick a build mode (Snowflake only, or AWS + Snowflake), run the guarded commands under [Build Modes](#build-modes), and present from [demo/demo_script.md](demo/demo_script.md), a scripted 6-minute walkthrough, so they can run a customer POC on their own.
 
 ## Architecture
 
@@ -109,7 +117,10 @@ Every table is synthetic, aggregate and HASH-seeded, so a rebuild reproduces it.
 ### Tests
 ```bash
 python -m pytest aws snowflake quicksight
+python scripts/validate_contract.py
 ```
+
+Both run offline with no credentials (`pip install pytest botocore snowflake-connector-python`); CI runs them on every push and pull request.
 
 For a local run, put `SNOWFLAKE_ACCOUNT`, `SNOWFLAKE_USER`, `SNOWFLAKE_DATABASE`, `SNOWFLAKE_WAREHOUSE`, `SNOWFLAKE_AUTHENTICATOR=PROGRAMMATIC_ACCESS_TOKEN`, `SNOWFLAKE_TOKEN` and `DEMO_PLATFORM` in the environment, then run `npm --prefix app run build && npm --prefix app start`.
 
