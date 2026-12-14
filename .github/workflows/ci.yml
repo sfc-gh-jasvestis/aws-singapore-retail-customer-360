@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-checks:
+    name: Offline tests and contract check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - name: Install test dependencies
+        run: python -m pip install pytest botocore snowflake-connector-python
+      # All tests are mocked: no Snowflake or AWS credentials, no network writes.
+      - name: Unit tests (safety guards, AWS and QuickSight request shapes)
+        run: python -m pytest aws snowflake quicksight -v -p no:cacheprovider
+      - name: Validate demo_contract.json
+        run: python scripts/validate_contract.py
